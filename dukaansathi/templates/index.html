@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102a24">
+  <title>DukaanSathi | Your shop, your voice</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="DukaanSathi home"><span class="brand-mark">DS</span><span>Dukaan<span class="brand-light">Sathi</span><small>YOUR SHOP, YOUR VOICE</small></span></a>
+      <div class="status"><span class="status-dot"></span> Demo shop</div>
+    </header>
+
+    <main>
+      <section class="welcome-row">
+        <div><p class="eyebrow">SHOP OVERVIEW</p><h1>Namaste, Shopkeeper <span>👋</span></h1><p class="muted">Here's how your business is doing today.</p></div>
+        <div class="date-chip" id="todayLabel">Today</div>
+      </section>
+
+      <section class="metric-grid" aria-label="Today's business summary">
+        <article class="metric-card sales-card"><span class="metric-icon">↗</span><p>Today's sales</p><strong id="salesValue">₹0</strong><small>Money received</small></article>
+        <article class="metric-card"><span class="metric-icon">↘</span><p>Today's expenses</p><strong id="expensesValue">₹0</strong><small>Money spent</small></article>
+        <article class="metric-card"><span class="metric-icon">◷</span><p>Udhaar recorded</p><strong id="creditValue">₹0</strong><small>Credit given today</small></article>
+        <article class="metric-card"><span class="metric-icon">＝</span><p>Sales minus expenses</p><strong id="netValue">₹0</strong><small>Simple daily balance</small></article>
+      </section>
+
+      <section class="work-grid">
+        <article class="panel voice-panel">
+          <div class="panel-heading"><div><p class="eyebrow">VOICE ASSISTANT</p><h2>Talk to DukaanSathi</h2></div><span class="live-pill">● READY</span></div>
+          <p class="muted">Speak naturally in Hindi, English or Hinglish. Check the text before saving.</p>
+          <div class="voice-orb-wrap"><button id="micButton" class="mic-button" type="button" aria-label="Start voice input"><span>🎙</span></button><span id="micStatus">Tap to speak</span></div>
+          <label class="field-label" for="voiceText">What I heard</label>
+          <textarea id="voiceText" rows="2" placeholder="Example: Aaj 500 rupaye ki sale hui"></textarea>
+          <div class="voice-actions"><button class="button button-primary" id="processVoice" type="button">Understand command</button><button class="button button-quiet" id="clearVoice" type="button">Clear</button></div>
+          <div id="voicePreview" class="voice-preview" aria-live="polite">Try: “Aaj 500 ki sale hui” or “Ramesh ne 200 rupaye udhaar liye”.</div>
+          <p class="tiny-note">Voice recognition depends on your browser and internet connection. Manual entry always remains available.</p>
+        </article>
+
+        <article class="panel entry-panel">
+          <div class="panel-heading"><div><p class="eyebrow">QUICK ENTRY</p><h2>Add a transaction</h2></div><span class="panel-emoji">✍️</span></div>
+          <form id="transactionForm">
+            <label class="field-label" for="kind">Transaction type</label>
+            <select id="kind" required><option value="sale">Sale</option><option value="expense">Expense</option><option value="credit">Udhaar given</option></select>
+            <label class="field-label" for="amount">Amount (₹)</label>
+            <input id="amount" type="number" min="1" step="0.01" placeholder="e.g. 500" required>
+            <div id="personGroup" class="hidden"><label class="field-label" for="person">Customer name</label><input id="person" type="text" placeholder="e.g. Ramesh"></div>
+            <label class="field-label" for="note">Note (optional)</label>
+            <input id="note" type="text" placeholder="e.g. Grocery items">
+            <button class="button button-primary full-button" type="submit">Save transaction <span>→</span></button>
+          </form>
+          <div id="formMessage" class="form-message" role="status"></div>
+        </article>
+      </section>
+
+      <section class="lower-grid">
+        <article class="panel inventory-panel">
+          <div class="panel-heading"><div><p class="eyebrow">STOCK CONTROL</p><h2>Inventory</h2></div><span class="panel-emoji">📦</span></div>
+          <form id="productForm" class="inventory-form"><div><label class="field-label" for="productName">Product</label><input id="productName" placeholder="e.g. Milk" required></div><div><label class="field-label" for="quantity">Quantity</label><input id="quantity" type="number" min="0" step="1" placeholder="10" required></div><button class="button button-primary" type="submit">Update</button></form>
+          <div id="productList" class="product-list"><p class="muted">No products added yet.</p></div>
+        </article>
+        <article class="panel history-panel">
+          <div class="panel-heading"><div><p class="eyebrow">LATEST ACTIVITY</p><h2>Recent transactions</h2></div><button id="refreshButton" class="text-button" type="button">Refresh ↻</button></div>
+          <div class="table-wrap"><table><thead><tr><th>Type</th><th>Details</th><th>Amount</th><th></th></tr></thead><tbody id="transactionRows"><tr><td colspan="4" class="empty-row">No transactions yet. Add your first one.</td></tr></tbody></table></div>
+        </article>
+      </section>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </main>
+    <footer> <strong>DukaanSathi</strong> · A simple voice-first bookkeeping prototype · Demo data stays in this app's database.</footer>
+  </div>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
