@@ -136,28 +136,66 @@ $('#productForm').addEventListener('submit', async (event) => {
     speak(result.message);
   } catch (error) { showToast(error.message); }
 });
-
 function parseVoiceCommand(rawText) {
   const text = rawText.toLowerCase().replace(/,/g, '').trim();
+
+  // Inventory command
+  const stockMatch = rawText.match(
+    /^\s*(.+?)\s+ka\s+stock\s+(\d+)\b/i
+  );
+
+  if (stockMatch) {
+    return {
+      kind: 'product',
+      productName: stockMatch[1].trim(),
+      quantity: Number(stockMatch[2]),
+      note: 'Updated by voice'
+    };
+  }
+
+  // Existing transaction commands
   const amountMatch = text.match(/(?:₹|rs\.?\s*)?(\d+(?:\.\d+)?)/i);
-  if (!amountMatch) return { error: 'I could not find an amount. Please say the amount clearly.' };
+
+  if (!amountMatch) {
+    return { error: 'I could not find an amount. Please say the amount clearly.' };
+  }
+
   const amount = Number(amountMatch[1]);
-  if (!Number.isFinite(amount) || amount <= 0) return { error: 'Please say a valid amount greater than zero.' };
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return { error: 'Please say a valid amount greater than zero.' };
+  }
+
   let kind = null;
+
   if (/udhaar|उधार|credit|borrow|lent|liya|liye|diye/.test(text)) kind = 'credit';
   else if (/kharcha|खर्च|expense|spent|cost/.test(text)) kind = 'expense';
   else if (/sale|bikri|बेच| बिक्री|sold|rupaye ki sale/.test(text)) kind = 'sale';
-  if (!kind) return { error: 'Please mention sale, expense or udhaar in your command.' };
+
+  if (!kind) {
+    return { error: 'Please mention sale, expense, udhaar or stock in your command.' };
+  }
+
   let person = '';
+
   const hinglishName = rawText.match(/^\s*([A-Za-z][A-Za-z .'-]{1,30}?)\s+ne\b/i);
   const personMatch = rawText.match(/(?:to|for)\s+([A-Za-z][A-Za-z ]{1,30}?)(?:\s+(?:udhaar|₹|\d)|$)/i);
+
   if (kind === 'credit' && hinglishName) person = hinglishName[1].trim();
   else if (kind === 'credit' && personMatch) person = personMatch[1].trim();
+
   if (kind === 'credit' && !person) {
     const hindiName = rawText.match(/^\s*([\u0900-\u097F]{2,15})\s+ने/);
     if (hindiName) person = hindiName[1];
   }
-  return { kind, amount, person, note: 'Added by voice', needsName: kind === 'credit' && !person };
+
+  return {
+    kind,
+    amount,
+    person,
+    note: 'Added by voice',
+    needsName: kind === 'credit' && !person
+  };
 }
 
 $('#processVoice').addEventListener('click', () => {
@@ -175,7 +213,9 @@ $('#processVoice').addEventListener('click', () => {
     return;
   }
   pendingVoiceCommand = parsed;
-  const summary = `${labels[parsed.kind]} · ${rupees(parsed.amount)}${parsed.person ? ` · ${parsed.person}` : ''}`;
+ const summary = parsed.kind === 'product'
+  ? `Stock update · ${parsed.productName} · ${parsed.quantity} units`
+  : `${labels[parsed.kind]} · ${rupees(parsed.amount)}${parsed.person ? ` · ${parsed.person}` : ''}`;
   $('#voicePreview').innerHTML = `<strong>Confirm this entry:</strong> ${escapeHtml(summary)} <button class="button button-primary" id="confirmVoice" type="button">Confirm & save</button> <button class="button button-quiet" id="cancelVoice" type="button">Cancel</button>`;
   speak(`I heard ${parsed.kind} ${parsed.amount} rupees. Please confirm on screen.`);
 });
@@ -188,7 +228,18 @@ $('#voicePreview').addEventListener('click', async (event) => {
   }
   if (event.target.id !== 'confirmVoice' || !pendingVoiceCommand) return;
   try {
-    await saveTransaction(pendingVoiceCommand);
+    if (pendingVoiceCommand.kind === 'product') {
+  await api('/api/products', {
+    method: 'POST',
+    body: JSON.stringify({
+      name: pendingVoiceCommand.productName,
+      quantity: pendingVoiceCommand.quantity
+    })
+  });
+  await refreshDashboard();
+} else {
+  await saveTransaction(pendingVoiceCommand);
+}
     $('#voicePreview').textContent = 'Confirmed and saved. You can give another command.';
     $('#voiceText').value = '';
     pendingVoiceCommand = null;
@@ -209,22 +260,35 @@ function startVoiceRecognition() {
     return;
   }
   const recognition = new SpeechRecognition();
-  recognition.lang = 'hi-IN';
+  recognition.lang = 'en-IN';
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
   const button = $('#micButton');
   button.classList.add('listening');
   $('#micStatus').textContent = 'Listening…';
-  recognition.onresult = (event) => {
-    $('#voiceText').value = event.results[0][0].transcript;
-    $('#micStatus').textContent = 'Speech captured. Review it below.';
-    $('#voicePreview').textContent = 'Review the recognized text, then choose Understand command.';
-  };
-  recognition.onerror = (event) => {
-    $('#micStatus').textContent = 'Could not hear clearly. Try again.';
-    showToast(`Voice input: ${event.error}. You can type instead.`);
-  };
-  recognition.onend = () => button.classList.remove('listening');
+ recognition.onresult = (event) => {
+  const transcript = event.results[0][0].transcript;
+
+  console.log('Recognized speech:', transcript);
+
+  $('#voiceText').value = transcript;
+  $('#micStatus').textContent = 'Speech captured successfully!';
+  $('#voicePreview').textContent =
+    `Recognized: ${transcript}. Choose Understand command.`;
+};
+ recognition.onerror = (event) => {
+  $('#micStatus').textContent = `Microphone error: ${event.error}`;
+  showToast(`Voice input error: ${event.error}`);
+  console.log('Speech recognition error:', event.error);
+};
+  recognition.onend = () => {
+  button.classList.remove('listening');
+
+  if ($('#micStatus').textContent === 'Listening…') {
+    $('#micStatus').textContent =
+      'Listening ended without capturing speech. Please try again.';
+  }
+};
   try { recognition.start(); } catch (_error) {
     button.classList.remove('listening');
     $('#micStatus').textContent = 'Please try again.';
